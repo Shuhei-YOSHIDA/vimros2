@@ -1,30 +1,39 @@
 # vimros2
 
-ROS 2 のパッケージ移動、インターフェース参照、ビルドを Vim から実行できます。
-Ubuntu 24.04、Vim 9.1（+terminal）、ROS 2 Jazzy、Bash、colcon、CMake で検証しています。
+Navigate ROS 2 packages, inspect message definitions, and run colcon builds
+from Vim. vimros2 prefers packages in your source tree over installed copies.
 
-## 導入
+Tested on Ubuntu 24.04 with Vim 9.1 (`+terminal`), ROS 2 Jazzy, Bash, colcon,
+and CMake.
 
-vim-plug を使う場合は、次の行を `plug#begin()` と `plug#end()` の間に追加します。
+## Installation
+
+To install [vimros2 from GitHub](https://github.com/Shuhei-YOSHIDA/vimros2)
+with [vim-plug](https://github.com/junegunn/vim-plug), add these lines
+between `call plug#begin()` and `call plug#end()` in your `~/.vimrc`:
 
 ```vim
+Plug 'Shuhei-YOSHIDA/vimros2'
+
+" Optional language server support for code completion
 Plug 'prabirshrestha/vim-lsp'
 Plug 'mattn/vim-lsp-settings'
-Plug '~/GIT/vimros2'
 ```
 
-`:PlugInstall` 後、ファイルタイプ別の設定と構文表示を有効にしてください。
+Enable filetype plugins and syntax highlighting after `call plug#end()`:
 
 ```vim
 filetype plugin on
 syntax enable
-" 自動検出を使わない場合
-" let g:vimros2_workspace = expand('~/ros2_ws')
-" gd と :A を追加しない場合
-" let g:vimros2_no_maps = 1
 ```
 
-Vim の起動前に ROS 2 の環境を読み込みます。
+Reload your configuration with `:source $MYVIMRC`, run `:PlugInstall`, and
+quit Vim.
+
+## Quick start
+
+Source ROS 2 and your workspace overlay before starting Vim. Replace
+`~/ros2_ws` with your workspace path.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -33,44 +42,76 @@ cd ~/ros2_ws
 vim
 ```
 
-## 操作例
+Run `:Rosed geometry_msgs msg/Twist.msg` and press `gd` on the
+`Vector3 linear` line to open `Vector3.msg`. To see the expanded definition
+of the installed interface, run `:RosInterface geometry_msgs/msg/Twist`.
+Press `q` to close the result.
 
-| コマンド | 動作 |
+## Commands
+
+### Navigate packages and interfaces
+
+| Command | Action |
 | --- | --- |
-| `:Roscd` | 編集中の package.xml があるディレクトリへ移動（ウィンドウ単位） |
-| `:Roscd geometry_msgs` | 指定パッケージへ移動 |
-| `:Rosed geometry_msgs msg/Twist.msg` | ファイルを開く。パス省略時は package.xml |
-| `:SpRosed` / `:VspRosed` / `:TabRosed` | 同じ引数で水平分割、垂直分割、タブに開く |
-| `:RosAlternate` / `:A` | 同一パッケージ内の同名ヘッダとソースを切り替える |
-| `:RosDefinition` / `gd` | msg、srv、action の現在行にあるメッセージ型の定義へ移動 |
-| `:RosInterface geometry_msgs/msg/Twist` | インストール済みの型を展開して表示。q で閉じる |
-| `:RosBuild` / `:RosBuildAll` | 現在のパッケージのみ、または全体をビルド |
-| `:RosTest` | 現在のパッケージのテストを実行 |
-| `:RosRun demo_nodes_cpp talker` | ノードを実行 |
-| `:RosLaunch my_pkg robot.launch.py` | launch ファイルを実行 |
-| `:RosTopicEcho /chatter` / `:RosTfEcho map base_link` | トピックや TF を端末に表示 |
-| `:RosNodeInfo /talker` | ノードの詳細を表示 |
+| `:Roscd` | Change the current window's working directory to the package containing the active file. |
+| `:Roscd geometry_msgs` | Change to the named package. |
+| `:Rosed geometry_msgs msg/Twist.msg` | Open a package-relative path. Omit the path to open `package.xml`. |
+| `:SpRosed`, `:VspRosed`, `:TabRosed` | Use the same arguments as `:Rosed` to open a horizontal split, vertical split, or tab. |
+| `:RosAlternate` or `:A` | Switch between a source file and its matching header in the same package. |
+| `:RosDefinition` or `gd` | Open the message type on the current line of a `.msg`, `.srv`, or `.action` file. |
+| `:RosInterface geometry_msgs/msg/Twist` | Show an installed interface with nested fields expanded. |
 
-一覧は `:RosTopicList`、`:RosNodeList`、`:RosServiceList`、`:RosActionList`、
-`:RosParamList` で表示します。参照系の CLI は同期実行です。
-ビルドやノードは端末で実行し、連続実行は Ctrl-C で停止できます。
+### Build, test, and run
 
-## ワークスペースと補完
+| Command | Action |
+| --- | --- |
+| `:RosBuild` | Build only the package containing the active file. |
+| `:RosBuildAll` | Build the entire workspace. |
+| `:RosTest` | Run tests for the current package. |
+| `:RosRun demo_nodes_cpp talker` | Start a node. |
+| `:RosLaunch my_pkg robot.launch.py` | Run a launch file. |
+| `:RosTopicEcho /chatter` | Stream messages from a topic. |
+| `:RosTfEcho map base_link` | Stream the transform between two frames. |
 
-編集中のファイル、次に作業ディレクトリから親をたどり、src/ のある
-ワークスペースを探します。パッケージ検索は colcon list のソースを優先し、
-見つからなければ ros2 pkg prefix --share を使います。
-未ビルドの型は RosInterface ではなく Rosed で開いてください。
+These commands run in a terminal buffer. Press Ctrl-C in the terminal to
+stop a running process.
 
-ビルドには --symlink-install と -DCMAKE_EXPORT_COMPILE_COMMANDS=ON を指定します。
-C++ の補完は vim-lsp と vim-lsp-settings で clangd を設定してください。
-必要ならパッケージ直下の .clangd に次のように指定します。
+### Inspect the ROS graph
+
+Use `:RosTopicList`, `:RosNodeList`, `:RosServiceList`, `:RosActionList`, or
+`:RosParamList` to list resources. Run `:RosNodeInfo /talker` to inspect a
+specific node. These queries run synchronously. Press `q` to close the results.
+
+## Configuration
+
+vimros2 looks for a workspace containing `src/` by walking up from the
+active file's directory, then from Vim's working directory. It searches
+`colcon list` first and falls back to `ros2 pkg prefix --share`. Use
+`:Rosed` to open interface files before building the package.
+
+To override workspace detection or disable the default shortcuts, add
+either setting to `~/.vimrc`:
+
+```vim
+let g:vimros2_workspace = expand('~/ros2_ws')
+let g:vimros2_no_maps = 1  " Skip gd and :A
+```
+
+Python, XML, and YAML launch files use Vim's standard filetypes. vimros2
+treats Xacro and URDF files as XML.
+
+## C++ completion
+
+vimros2 leaves `omnifunc` unchanged. Use `vim-lsp` and `vim-lsp-settings`
+with clangd for C++ completion.
+
+Builds use `--symlink-install` and `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+If clangd cannot find `compile_commands.json`, point it to the package's
+build directory in a `.clangd` file at the package root:
 
 ```yaml
 CompileFlags:
   CompilationDatabase: /absolute/path/to/ros2_ws/build/my_pkg
 ```
 
-vimros2 は omnifunc を変更しません。Python、XML、YAML の launch ファイルは
-Vim 標準のファイルタイプを使用し、xacro と urdf は XML として扱います。
-テストの実行方法は [AGENTS.md](AGENTS.md) を参照してください。
+See [AGENTS.md](AGENTS.md) for development and testing instructions.
