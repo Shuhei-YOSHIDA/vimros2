@@ -115,3 +115,9 @@ CompileFlags:
 ```
 
 See [AGENTS.md](AGENTS.md) for development and testing instructions.
+
+## Acknowledgments
+
+Thank you to the authors and contributors of [taketwo/vim-ros](https://github.com/taketwo/vim-ros)
+for creating such a useful Vim plugin for ROS 1 development. Its approach to
+navigating packages and exploring message definitions inspired vimros2.
